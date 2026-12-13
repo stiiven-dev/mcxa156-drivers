@@ -1,0 +1,21 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "Debug MCXA156",
+      "type": "cortex-debug",
+      "request": "launch",
+      "cwd": "${workspaceFolder}",
+      "executable": "${workspaceFolder}/target/thumbv8m.main-none-eabihf/debug/mcxa156-gpio",
+      "servertype": "external",
+      "gdbTarget": "localhost:3333",
+      "debuggerArgs": ["-nx"],
+      "armToolchainPath": "/home/stiiven/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin",
+      "gdbPath": "/home/stiiven/.mcuxpressotools/arm-gnu-toolchain-14.2.rel1-x86_64-arm-none-eabi/bin/arm-none-eabi-gdb",
+      "runToEntryPoint": "main",
+      "preLaunchTask": "prepare-debug",
+      "postDebugTask": "stop-gdbserver",
+
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+[build]
+target = "thumbv8m.main-none-eabihf"
+
+[target.thumbv8m.main-none-eabihf]
+rustflags = ["-C", "link-arg=-Tlink.x"]
+runner = "/usr/local/LinkServer_26.12.162/LinkServer run MCXA156:FRDM-MCXA156"

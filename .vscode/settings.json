@@ -1,0 +1,6 @@
+{
+  "rust-analyzer.completion.autoimport.enable": false,
+  "rust-analyzer.cargo.target": "thumbv8m.main-none-eabihf",
+  "rust-analyzer.check.allTargets": false,
+  "editor.formatOnSave": true
+}

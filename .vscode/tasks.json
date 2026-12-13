@@ -1,0 +1,34 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "build",
+      "type": "shell",
+      "command": "cargo build"
+    },
+    {
+      "label": "gdbserver",
+      "type": "shell",
+      "command": "bash .vscode/gdbserver.sh",
+      "isBackground": true,
+      "problemMatcher": {
+        "pattern": { "regexp": "^$" },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "starting gdbserver",
+          "endsPattern": "gdbserver ready"
+        }
+      }
+    },
+    {
+      "label": "prepare-debug",
+      "dependsOn": ["build", "gdbserver"],
+      "dependsOrder": "sequence"
+    },
+    {
+      "label": "stop-gdbserver",
+      "type": "shell",
+      "command": "pkill -f '[g]dbserver MCXA156' || true"
+    }
+  ]
+}

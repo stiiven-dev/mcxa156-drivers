@@ -1,0 +1,15 @@
+[package]
+name = "mcxa156-gpio"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+cortex-m = "0.7"
+cortex-m-rt = "0.7"
+panic-halt = "1"
+nxp-pac = { git = "https://github.com/embassy-rs/nxp-pac", features = ["mcxa156"] }
+
+[profile.release]
+debug = true
+lto = true
+opt-level = "s"
