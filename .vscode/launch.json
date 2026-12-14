@@ -15,6 +15,8 @@
       "runToEntryPoint": "main",
       "preLaunchTask": "prepare-debug",
       "postDebugTask": "stop-gdbserver",
+      "svdFile": "${workspaceFolder}/svd/MCXA156cm33_core0.xml",
+      "postLaunchCommands": ["set mem inaccessible-by-default off"],
 
     }
   ]
