@@ -1,301 +1,139 @@
 #![allow(dead_code)]
 
+use core::convert::Infallible;
 use core::sync::atomic::{AtomicBool, Ordering};
+use embedded_hal::digital::{ErrorType, InputPin, OutputPin, StatefulOutputPin};
 use nxp_pac::gpio::Gpio;
 use nxp_pac::port::{Mux, Mux3};
 
+impl ErrorType for Output {
+    type Error = Infallible;
+}
+
+impl ErrorType for Input {
+    type Error = Infallible;
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Level {
     Low,
     High,
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Pull {
     None,
     Up,
     Down,
 }
 
-pub trait GpioPin {
-    const PIN: usize;
-    fn gpio() -> Gpio;
-    fn init(&mut self);
+mod sealed {
+    use super::{Gpio, Pull};
 
-    fn configure_pull(&mut self, pull: Pull);
+    pub trait Sealed {
+        const PIN: usize;
+        fn gpio() -> Gpio;
+        fn init(&mut self);
+        fn configure_pull(&mut self, pull: Pull);
+    }
 }
 
-macro_rules! impl_pin {
-    ($name:ident , $n:literal,$gpio:ident,$port:ident,$ena:expr , $pcr:ident, $mux:expr) => {
-        pub struct $name(());
-        impl GpioPin for $name {
-            const PIN: usize = $n;
-            fn gpio() -> Gpio {
-                nxp_pac::$gpio
-            }
-            fn init(&mut self) {
-                $ena;
-                nxp_pac::$port.$pcr().modify(|w| w.set_mux($mux));
-            }
-            fn configure_pull(&mut self, pull: Pull) {
-                nxp_pac::$port.$pcr().modify(|w| w.set_ibe(true));
-                nxp_pac::$port.$pcr().modify(|w| match pull {
-                    Pull::None => {
-                        w.set_pe(false);
-                    }
+pub trait GpioPin: sealed::Sealed {}
 
-                    Pull::Up => {
-                        w.set_ps(true);
-                        w.set_pe(true);
-                    }
+macro_rules! pins {
+    ($(
+        $gpio:ident, $port:ident, $enable:ident {
+            $($field:ident: $name:ident = ($n:literal, $pcr:ident, $mux:expr),)*
+        }
+    )*) => {
+        $($(
+            pub struct $name(());
 
-                    Pull::Down => {
-                        w.set_ps(false);
-                        w.set_pe(true);
-                    }
-                });
+            impl GpioPin for $name {}
+
+            impl sealed::Sealed for $name {
+                const PIN: usize = $n;
+
+                fn gpio() -> Gpio {
+                    nxp_pac::$gpio
+                }
+
+                fn init(&mut self) {
+                    $enable();
+                    nxp_pac::$port.$pcr().modify(|w| w.set_mux($mux));
+                }
+
+                fn configure_pull(&mut self, pull: Pull) {
+                    nxp_pac::$port.$pcr().modify(|w| {
+                        w.set_ibe(true);
+                        match pull {
+                            Pull::None => w.set_pe(false),
+                            Pull::Up => {
+                                w.set_ps(true);
+                                w.set_pe(true);
+                            }
+                            Pull::Down => {
+                                w.set_ps(false);
+                                w.set_pe(true);
+                            }
+                        }
+                    });
+                }
+            }
+        )*)*
+
+        pub struct Peripherals {
+            $($(pub $field: $name,)*)*
+        }
+
+        static TAKEN: AtomicBool = AtomicBool::new(false);
+
+        impl Peripherals {
+            pub fn take() -> Option<Self> {
+                if TAKEN.swap(true, Ordering::AcqRel) {
+                    None
+                } else {
+                    Some(Self {
+                        $($($field: $name(()),)*)*
+                    })
+                }
             }
         }
     };
 }
 
-impl_pin!(P3_0, 0, GPIO3, PORT3, enable_gpio3_clks(), pcr0, Mux::Mux0);
-impl_pin!(P3_1, 1, GPIO3, PORT3, enable_gpio3_clks(), pcr1, Mux::Mux0);
-impl_pin!(P3_2, 2, GPIO3, PORT3, enable_gpio3_clks(), pcr2, Mux3::Mux0);
-impl_pin!(P3_6, 6, GPIO3, PORT3, enable_gpio3_clks(), pcr6, Mux::Mux0);
-impl_pin!(P3_7, 7, GPIO3, PORT3, enable_gpio3_clks(), pcr7, Mux::Mux0);
-impl_pin!(P3_8, 8, GPIO3, PORT3, enable_gpio3_clks(), pcr8, Mux::Mux0);
-impl_pin!(P3_9, 9, GPIO3, PORT3, enable_gpio3_clks(), pcr9, Mux::Mux0);
-impl_pin!(
-    P3_10,
-    10,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr10,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_11,
-    11,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr11,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_12,
-    12,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr12,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_13,
-    13,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr13,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_14,
-    14,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr14,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_15,
-    15,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr15,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_16,
-    16,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr16,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_17,
-    17,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr17,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_18,
-    18,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr18,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_19,
-    19,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr19,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_20,
-    20,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr20,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_21,
-    21,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr21,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_22,
-    22,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr22,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_27,
-    27,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr27,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_28,
-    28,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr28,
-    Mux3::Mux0
-);
-impl_pin!(
-    P3_29,
-    29,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr29,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_30,
-    30,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr30,
-    Mux::Mux0
-);
-impl_pin!(
-    P3_31,
-    31,
-    GPIO3,
-    PORT3,
-    enable_gpio3_clks(),
-    pcr31,
-    Mux::Mux0
-);
-
-impl_pin!(P1_7, 7, GPIO1, PORT1, enable_gpio1_clks(), pcr7, Mux::Mux0);
-pub struct Peripherals {
-    pub p1_7: P1_7,
-    pub p3_0: P3_0,
-    pub p3_1: P3_1,
-    pub p3_2: P3_2,
-    pub p3_6: P3_6,
-    pub p3_7: P3_7,
-    pub p3_8: P3_8,
-    pub p3_9: P3_9,
-    pub p3_10: P3_10,
-    pub p3_11: P3_11,
-    pub p3_12: P3_12,
-    pub p3_13: P3_13,
-    pub p3_14: P3_14,
-    pub p3_15: P3_15,
-    pub p3_16: P3_16,
-    pub p3_17: P3_17,
-    pub p3_18: P3_18,
-    pub p3_19: P3_19,
-    pub p3_20: P3_20,
-    pub p3_21: P3_21,
-    pub p3_22: P3_22,
-    pub p3_27: P3_27,
-    pub p3_28: P3_28,
-    pub p3_29: P3_29,
-    pub p3_30: P3_30,
-    pub p3_31: P3_31,
-}
-
-static TAKEN: AtomicBool = AtomicBool::new(false);
-
-impl Peripherals {
-    pub fn take() -> Option<Self> {
-        if TAKEN.swap(true, Ordering::AcqRel) {
-            None
-        } else {
-            Some(Self {
-                p1_7: P1_7(()),
-                p3_0: P3_0(()),
-                p3_1: P3_1(()),
-                p3_2: P3_2(()),
-                p3_6: P3_6(()),
-                p3_7: P3_7(()),
-                p3_8: P3_8(()),
-                p3_9: P3_9(()),
-                p3_10: P3_10(()),
-                p3_11: P3_11(()),
-                p3_12: P3_12(()),
-                p3_13: P3_13(()),
-                p3_14: P3_14(()),
-                p3_15: P3_15(()),
-                p3_16: P3_16(()),
-                p3_17: P3_17(()),
-                p3_18: P3_18(()),
-                p3_19: P3_19(()),
-                p3_20: P3_20(()),
-                p3_21: P3_21(()),
-                p3_22: P3_22(()),
-                p3_27: P3_27(()),
-                p3_28: P3_28(()),
-                p3_29: P3_29(()),
-                p3_30: P3_30(()),
-                p3_31: P3_31(()),
-            })
-        }
+pins! {
+    GPIO1, PORT1, enable_gpio1_clks {
+        p1_7: P1_7 = (7, pcr7, Mux::Mux0),
+    }
+    GPIO3, PORT3, enable_gpio3_clks {
+        p3_0: P3_0 = (0, pcr0, Mux::Mux0),
+        p3_1: P3_1 = (1, pcr1, Mux::Mux0),
+        p3_2: P3_2 = (2, pcr2, Mux3::Mux0),
+        p3_6: P3_6 = (6, pcr6, Mux::Mux0),
+        p3_7: P3_7 = (7, pcr7, Mux::Mux0),
+        p3_8: P3_8 = (8, pcr8, Mux::Mux0),
+        p3_9: P3_9 = (9, pcr9, Mux::Mux0),
+        p3_10: P3_10 = (10, pcr10, Mux::Mux0),
+        p3_11: P3_11 = (11, pcr11, Mux::Mux0),
+        p3_12: P3_12 = (12, pcr12, Mux::Mux0),
+        p3_13: P3_13 = (13, pcr13, Mux::Mux0),
+        p3_14: P3_14 = (14, pcr14, Mux::Mux0),
+        p3_15: P3_15 = (15, pcr15, Mux::Mux0),
+        p3_16: P3_16 = (16, pcr16, Mux3::Mux0),
+        p3_17: P3_17 = (17, pcr17, Mux3::Mux0),
+        p3_18: P3_18 = (18, pcr18, Mux3::Mux0),
+        p3_19: P3_19 = (19, pcr19, Mux3::Mux0),
+        p3_20: P3_20 = (20, pcr20, Mux3::Mux0),
+        p3_21: P3_21 = (21, pcr21, Mux3::Mux0),
+        p3_22: P3_22 = (22, pcr22, Mux3::Mux0),
+        p3_27: P3_27 = (27, pcr27, Mux3::Mux0),
+        p3_28: P3_28 = (28, pcr28, Mux3::Mux0),
+        p3_29: P3_29 = (29, pcr29, Mux::Mux0),
+        p3_30: P3_30 = (30, pcr30, Mux::Mux0),
+        p3_31: P3_31 = (31, pcr31, Mux::Mux0),
     }
 }
-
 pub struct Output {
     gpio: Gpio,
     pin: usize,
@@ -352,20 +190,57 @@ impl Input {
         Self { gpio, pin: P::PIN }
     }
 
-    pub fn is_high(&self) -> bool {
+    pub fn is_high(&mut self) -> bool {
         self.gpio.pdir().read().pdi(self.pin)
     }
 
-    pub fn is_low(&self) -> bool {
+    pub fn is_low(&mut self) -> bool {
         !self.is_high()
     }
 
-    pub fn level(&self) -> Level {
+    pub fn level(&mut self) -> Level {
         if self.is_high() {
             Level::High
         } else {
             Level::Low
         }
+    }
+}
+
+impl OutputPin for Output {
+    fn set_low(&mut self) -> Result<(), Self::Error> {
+        Output::set_low(self);
+        Ok(())
+    }
+
+    fn set_high(&mut self) -> Result<(), Self::Error> {
+        Output::set_high(self);
+        Ok(())
+    }
+}
+
+impl StatefulOutputPin for Output {
+    fn is_set_high(&mut self) -> Result<bool, Self::Error> {
+        Ok(self.gpio.pdor().read().pdo(self.pin))
+    }
+
+    fn is_set_low(&mut self) -> Result<bool, Self::Error> {
+        Ok(!self.gpio.pdor().read().pdo(self.pin))
+    }
+
+    fn toggle(&mut self) -> Result<(), Self::Error> {
+        Output::toggle(self);
+        Ok(())
+    }
+}
+
+impl InputPin for Input {
+    fn is_high(&mut self) -> Result<bool, Self::Error> {
+        Ok(self.is_high())
+    }
+
+    fn is_low(&mut self) -> Result<bool, Self::Error> {
+        Ok(self.is_low())
     }
 }
 

@@ -25,10 +25,12 @@ fn main() -> ! {
 
     loop {
         green.toggle();
+        delay.delay_ms(250);
         blue.toggle();
+        delay.delay_ms(250);
         red.toggle();
+        delay.delay_ms(250);
         led.toggle();
-
-        delay.delay_ms(1_000);
+        delay.delay_ms(250);
     }
 }

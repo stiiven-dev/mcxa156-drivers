@@ -82,7 +82,7 @@ Just press **F5** (see `.vscode/launch.json`).
 - [x] `Output` pin type with ownership (each pin can only be created once)
 - [x] Red and green LEDs together, with `embedded-hal` `OutputPin`
 - [x] `Input` pin and button interrupt
-- [ ] SysTick delay (`embedded_hal::delay::DelayNs`)
+- [x] SysTick delay (`embedded_hal::delay::DelayNs`)
 - [ ] LPUART over the debugger's serial port
 - [ ] Proper clock configuration (leave the slow reset clock)
 - [ ] I2C driver for the on-board temperature sensor
