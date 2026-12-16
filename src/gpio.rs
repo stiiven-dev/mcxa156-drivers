@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use core::sync::atomic::{AtomicBool, Ordering};
 use nxp_pac::gpio::Gpio;
 use nxp_pac::port::{Mux, Mux3};
