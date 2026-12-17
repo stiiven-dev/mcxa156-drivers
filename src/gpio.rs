@@ -35,6 +35,7 @@ mod sealed {
         fn gpio() -> Gpio;
         fn init(&mut self);
         fn configure_pull(&mut self, pull: Pull);
+        fn irq() -> nxp_pac::Interrupt;
     }
 }
 
@@ -78,6 +79,10 @@ macro_rules! pins {
                             }
                         }
                     });
+                }
+
+                fn irq() -> nxp_pac::Interrupt {
+                    nxp_pac::Interrupt::$gpio
                 }
             }
         )*)*
@@ -142,6 +147,7 @@ pub struct Output {
 pub struct Input {
     gpio: Gpio,
     pin: usize,
+    irq: nxp_pac::Interrupt,
 }
 
 impl Output {
@@ -187,7 +193,11 @@ impl Input {
         let gpio = P::gpio();
         gpio.pddr().modify(|w| w.set_pdd(P::PIN, false));
 
-        Self { gpio, pin: P::PIN }
+        Self {
+            gpio,
+            pin: P::PIN,
+            irq: P::irq(),
+        }
     }
 
     pub fn is_high(&mut self) -> bool {
@@ -203,6 +213,23 @@ impl Input {
             Level::High
         } else {
             Level::Low
+        }
+    }
+
+    pub fn enable_falling_edge_interrupt(&mut self) {
+        // clear any stale flag
+        self.gpio
+            .isfr(0)
+            .write_value(nxp_pac::gpio::Isfr(1 << self.pin));
+
+        // channel 0 and falling edge (0xA)
+        self.gpio.icr(self.pin).modify(|w| {
+            w.set_irqc(nxp_pac::gpio::Irqc::Irqc10);
+            w.set_isf(false);
+        });
+
+        unsafe {
+            cortex_m::peripheral::NVIC::unmask(self.irq);
         }
     }
 }

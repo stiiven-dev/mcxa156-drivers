@@ -1,3 +1,5 @@
+#![allow(dead_code)]
+
 use cortex_m::peripheral::{SYST, syst::SystClkSource};
 use embedded_hal::delay::DelayNs;
 

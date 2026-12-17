@@ -4,33 +4,43 @@
 mod delay;
 mod gpio;
 
-const DEFAULT_SYSTEM_CLOCK: u32 = 48_000_000;
-
+use core::sync::atomic::{AtomicBool, Ordering};
 use cortex_m_rt::entry;
-use delay::Delay;
-use embedded_hal::delay::DelayNs;
-use gpio::{Level, Output, Peripherals};
+use gpio::{Input, Level, Output, Peripherals};
+use nxp_pac::interrupt;
 use panic_halt as _;
+
+static BUTTON_PRESSED: AtomicBool = AtomicBool::new(false);
+
+#[interrupt]
+fn GPIO1() {
+    let gpio = nxp_pac::GPIO1;
+    let flags = gpio.isfr(0).read().0;
+    if flags & (1 << 7) != 0 {
+        gpio.isfr(0).write_value(nxp_pac::gpio::Isfr(1 << 7));
+        BUTTON_PRESSED.store(true, Ordering::Release);
+    }
+}
 
 #[entry]
 fn main() -> ! {
     let p = Peripherals::take().unwrap();
-    let cp = cortex_m::Peripherals::take().unwrap();
-    let mut delay = Delay::new(cp.SYST, DEFAULT_SYSTEM_CLOCK);
 
     let mut green = Output::new(p.p3_13, Level::High);
     let mut blue = Output::new(p.p3_0, Level::High);
     let mut red = Output::new(p.p3_12, Level::High);
     let mut led = Output::new(p.p3_14, Level::Low);
+    let mut button = Input::new(p.p1_7, gpio::Pull::None);
+
+    button.enable_falling_edge_interrupt();
 
     loop {
-        green.toggle();
-        delay.delay_ms(250);
-        blue.toggle();
-        delay.delay_ms(250);
-        red.toggle();
-        delay.delay_ms(250);
-        led.toggle();
-        delay.delay_ms(250);
+        if BUTTON_PRESSED.swap(false, Ordering::AcqRel) {
+            green.toggle();
+            blue.toggle();
+            red.toggle();
+            led.toggle();
+        }
+        cortex_m::asm::wfi();
     }
 }

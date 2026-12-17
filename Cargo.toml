@@ -7,7 +7,7 @@ edition = "2024"
 cortex-m = "0.7"
 cortex-m-rt = "0.7"
 panic-halt = "1"
-nxp-pac = { git = "https://github.com/embassy-rs/nxp-pac", features = ["mcxa156"] }
+nxp-pac = { git = "https://github.com/embassy-rs/nxp-pac", features = ["mcxa156","rt"] }
 embedded-hal = "1.0"
 
 [profile.release]

@@ -388,6 +388,7 @@ dependencies = [
  "cfg_aliases",
  "chiptool",
  "cortex-m",
+ "cortex-m-rt",
  "indexmap",
  "inflections",
  "proc-macro2",
