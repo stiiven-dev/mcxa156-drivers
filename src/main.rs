@@ -13,11 +13,11 @@ use panic_halt as _;
 static BUTTON_PRESSED: AtomicBool = AtomicBool::new(false);
 
 #[interrupt]
-fn GPIO1() {
-    let gpio = nxp_pac::GPIO1;
+fn GPIO3() {
+    let gpio = nxp_pac::GPIO3;
     let flags = gpio.isfr(0).read().0;
-    if flags & (1 << 7) != 0 {
-        gpio.isfr(0).write_value(nxp_pac::gpio::Isfr(1 << 7));
+    if flags & (1 << 8) != 0 {
+        gpio.isfr(0).write_value(nxp_pac::gpio::Isfr(1 << 8));
         BUTTON_PRESSED.store(true, Ordering::Release);
     }
 }
@@ -30,7 +30,7 @@ fn main() -> ! {
     let mut blue = Output::new(p.p3_0, Level::High);
     let mut red = Output::new(p.p3_12, Level::High);
     let mut led = Output::new(p.p3_14, Level::Low);
-    let mut button = Input::new(p.p1_7, gpio::Pull::None);
+    let mut button = Input::new(p.p3_8, gpio::Pull::Up);
 
     button.enable_falling_edge_interrupt();
 
