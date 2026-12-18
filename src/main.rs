@@ -12,24 +12,6 @@ use panic_halt as _;
 
 static BUTTON_PRESSED: AtomicBool = AtomicBool::new(false);
 
-use core::{arch::global_asm, mem::MaybeUninit};
-
-#[unsafe(no_mangle)]
-#[unsafe(link_section = ".uninit.PRIMASK_AT_BOOT")]
-static mut PRIMASK_AT_BOOT: MaybeUninit<u32> = MaybeUninit::uninit();
-
-global_asm!(
-    ".section .text.__pre_init, \"ax\"",
-    ".global __pre_init",
-    ".thumb_func",
-    "__pre_init:",
-    "mrs r0, primask",
-    "ldr r1, ={slot}",
-    "str r0, [r1]",
-    "bx lr",
-    slot = sym PRIMASK_AT_BOOT,
-);
-
 #[interrupt]
 fn GPIO3() {
     let gpio = nxp_pac::GPIO3;
@@ -51,6 +33,9 @@ fn main() -> ! {
     let mut button = Input::new(p.p3_8, gpio::Pull::Up);
 
     button.enable_falling_edge_interrupt();
+    unsafe {
+        cortex_m::interrupt::enable();
+    }
 
     loop {
         if BUTTON_PRESSED.swap(false, Ordering::AcqRel) {
